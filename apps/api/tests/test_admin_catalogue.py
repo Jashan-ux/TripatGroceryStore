@@ -160,7 +160,7 @@ async def test_merchant_can_reorder_a_shelf_and_choose_homepage_products(
         headers=admin["headers"],
     )
     assert reordered.status_code == 200, reordered.text
-    assert [row["id"] for row in reordered.json()] == [second["id"], first["id"]]
+    assert reordered.json() == {"updated_count": 2}
 
     shelf = await async_client.get(
         "/api/v1/products", params={"category": catalogue["child_slug"], "sort": "popular"}

@@ -91,6 +91,12 @@ class ProductOrderIn(APIModel):
     product_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
 
 
+class ProductOrderOut(APIModel):
+    """Small acknowledgement for a persisted shelf reorder."""
+
+    updated_count: int = Field(ge=0)
+
+
 class InventoryStockPatchIn(APIModel):
     stock: int = Field(ge=0, le=1_000_000)
     note: str = Field(default="", max_length=300)

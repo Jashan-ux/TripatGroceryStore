@@ -288,6 +288,12 @@ async def add_audit(session: AsyncSession, row: AuditLog) -> AuditLog:
     return row
 
 
+async def add_audits(session: AsyncSession, rows: list[AuditLog]) -> list[AuditLog]:
+    session.add_all(rows)
+    await session.flush()
+    return rows
+
+
 async def list_audit(
     session: AsyncSession, *, page: int, page_size: int
 ) -> tuple[list[AuditLog], int]:

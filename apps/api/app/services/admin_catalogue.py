@@ -17,7 +17,7 @@ import re
 import unicodedata
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
@@ -295,43 +295,51 @@ async def update_product(
     return product
 
 
-async def reorder_products(
-    session: AsyncSession, actor: Profile, payload: ProductOrderIn
-) -> list[Product]:
-    """Persist one visible rail's order as a single admin action."""
-    if len(set(payload.product_ids)) != len(payload.product_ids):
+async def reorder_products(session: AsyncSession, actor: Profile, payload: ProductOrderIn) -> int:
+    """Persist a rail with one locked read, one bulk UPDATE and batched audit rows."""
+    product_ids = payload.product_ids
+    if len(set(product_ids)) != len(product_ids):
         raise ValidationError(
             "A product can only appear once in this order.", code="duplicate_product"
         )
 
-    locked: dict[uuid.UUID, Product] = {}
-    for product_id in sorted(payload.product_ids, key=str):
-        product = await repo.get_product_admin(session, product_id, for_update=True)
-        if product is None:
-            raise NotFoundError(
-                "A product in this order no longer exists.", code="product_not_found"
-            )
-        locked[product_id] = product
+    rows = await session.execute(
+        select(Product.id, Product.name, Product.sort_order)
+        .where(Product.id.in_(product_ids))
+        .order_by(Product.id)
+        .with_for_update(of=Product)
+    )
+    existing = {row.id: (row.name, row.sort_order) for row in rows}
+    if len(existing) != len(product_ids):
+        raise NotFoundError("A product in this order no longer exists.", code="product_not_found")
 
-    products: list[Product] = []
-    for order, product_id in enumerate(payload.product_ids):
-        product = locked[product_id]
-        before = snapshot(product)
-        product.sort_order = order
-        await session.flush()
-        await audit.record(
+    positions = {product_id: index for index, product_id in enumerate(product_ids)}
+    await session.execute(
+        update(Product)
+        .where(Product.id.in_(product_ids))
+        .values(sort_order=case(positions, value=Product.id))
+        .execution_options(synchronize_session=False)
+    )
+
+    audit_entries = [
+        (
+            product_id,
+            existing[product_id][0],
+            {"sort_order": existing[product_id][1]},
+            {"sort_order": positions[product_id]},
+        )
+        for product_id in product_ids
+        if existing[product_id][1] != positions[product_id]
+    ]
+    if audit_entries:
+        await audit.record_many(
             session,
             actor=actor,
             action="product.reordered",
             entity="product",
-            entity_id=product.id,
-            summary=product.name,
-            before=before,
-            after=snapshot(product),
+            entries=audit_entries,
         )
-        products.append(product)
-    await session.flush()
-    return products
+    return len(product_ids)
 
 
 async def adjust_product_stock(

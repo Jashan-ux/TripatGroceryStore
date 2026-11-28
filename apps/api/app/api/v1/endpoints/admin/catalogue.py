@@ -37,6 +37,7 @@ from app.schemas.admin_catalogue import (
     ProductCreateIn,
     ProductDeleteOut,
     ProductOrderIn,
+    ProductOrderOut,
     ProductUpdateIn,
 )
 from app.services import admin_catalogue as service
@@ -122,23 +123,13 @@ async def update_product(
     return service.product_out(fresh)
 
 
-@router.put(
-    "/products/order", response_model=list[ProductAdminOut], summary="Reorder a storefront rail"
-)
+@router.put("/products/order", response_model=ProductOrderOut, summary="Reorder a storefront rail")
 async def reorder_products(
     user: AdminUserDep, session: SessionDep, payload: ProductOrderIn
-) -> list[ProductAdminOut]:
-    products = await service.reorder_products(session, user.profile, payload)
+) -> ProductOrderOut:
+    updated_count = await service.reorder_products(session, user.profile, payload)
     await session.commit()
-    # SQLAlchemy may expire server-updated timestamps during the flush. Reload
-    # each row with its eager relationships before shaping the response so the
-    # async endpoint never triggers an implicit lazy refresh (MissingGreenlet).
-    refreshed: list[ProductAdminOut] = []
-    for product in products:
-        fresh = await repo.get_product_admin(session, product.id)
-        assert fresh is not None
-        refreshed.append(service.product_out(fresh))
-    return refreshed
+    return ProductOrderOut(updated_count=updated_count)
 
 
 @router.patch(

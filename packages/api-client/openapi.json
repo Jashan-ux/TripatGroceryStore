@@ -4281,6 +4281,22 @@
         "title": "ProductOrderIn",
         "type": "object"
       },
+      "ProductOrderOut": {
+        "additionalProperties": false,
+        "description": "Small acknowledgement for a persisted shelf reorder.",
+        "properties": {
+          "updated_count": {
+            "minimum": 0.0,
+            "title": "Updated Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "updated_count"
+        ],
+        "title": "ProductOrderOut",
+        "type": "object"
+      },
       "ProductSalesListOut": {
         "additionalProperties": false,
         "properties": {
@@ -8789,11 +8805,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProductAdminOut"
-                  },
-                  "title": "Response Reorder Products Api V1 Admin Catalogue Products Order Put",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ProductOrderOut"
                 }
               }
             },

@@ -20,6 +20,7 @@ import type {
   OfferListOut,
   OfferOut,
   ProductAdminOut,
+  ProductOrderOut,
   SettingsOut,
   SettingsPatchIn,
   AuditListOut,
@@ -30,7 +31,7 @@ import { api, apiUpload } from '@/lib/api';
 
 export const ADMIN_PAGE_SIZE = 20;
 
-function bustCatalogue(queryClient: ReturnType<typeof useQueryClient>) {
+export function bustCatalogue(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: ['admin', 'catalogue'] });
   void queryClient.invalidateQueries({ queryKey: ['products'] });
   void queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -121,11 +122,9 @@ export function useUpdateProduct() {
 }
 
 export function useReorderProducts() {
-  const queryClient = useQueryClient();
-  return useMutation<ProductAdminOut[], Error, { product_ids: string[] }>({
+  return useMutation<ProductOrderOut, Error, { product_ids: string[] }>({
     mutationFn: (body) =>
-      api.put<ProductAdminOut[]>('/api/v1/admin/catalogue/products/order', body),
-    onSuccess: () => bustCatalogue(queryClient),
+      api.put<ProductOrderOut>('/api/v1/admin/catalogue/products/order', body, { timeoutMs: 60_000 }),
   });
 }
 

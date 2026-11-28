@@ -3129,6 +3129,14 @@ export interface components {
             /** Product Ids */
             product_ids: string[];
         };
+        /**
+         * ProductOrderOut
+         * @description Small acknowledgement for a persisted shelf reorder.
+         */
+        ProductOrderOut: {
+            /** Updated Count */
+            updated_count: number;
+        };
         /** ProductSalesListOut */
         ProductSalesListOut: {
             /** Items */
@@ -5661,7 +5669,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductAdminOut"][];
+                    "application/json": components["schemas"]["ProductOrderOut"];
                 };
             };
             /** @description Missing, expired or invalid token. */
