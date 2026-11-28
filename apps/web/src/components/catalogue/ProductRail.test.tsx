@@ -7,17 +7,17 @@ import { AdminStoreViewProvider } from '@/features/store/StorePreviewContext';
 import { StorefrontAdminProvider } from '@/features/store/StorefrontAdminContext';
 import { renderWithProviders } from '@/test/render';
 
-const reorderMock = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+const reorderMock = vi.hoisted(() => ({ mutateAsync: vi.fn(), bustCatalogue: vi.fn() }));
 vi.mock('@/admin/adminCatalogue', () => ({
-  bustCatalogue: vi.fn(),
-  useReorderProducts: () => ({ mutateAsync: reorderMock.mutateAsync }),
+  bustCatalogue: reorderMock.bustCatalogue,
+  useReorderProducts: () => ({ mutateAsync: reorderMock.mutateAsync, isPending: false }),
 }));
 
 const products = [
   { id: 'product-a', name: 'Alpha', slug: 'alpha' },
   { id: 'product-b', name: 'Bravo', slug: 'bravo' },
   { id: 'product-c', name: 'Charlie', slug: 'charlie' },
-].map((product, index) => ({
+].map((product) => ({
   ...product,
   category_slug: 'pantry',
   category_name: 'Pantry',
@@ -32,13 +32,12 @@ const products = [
   in_stock: true,
   tags: [],
   has_variants: false,
-  index,
 }));
 
-function renderRail() {
+function renderRail(isAdmin = true) {
   return renderWithProviders(
-    <AdminStoreViewProvider value>
-      <StorefrontAdminProvider value={{ editProduct: vi.fn() }}>
+    <AdminStoreViewProvider value={isAdmin}>
+      <StorefrontAdminProvider value={isAdmin ? { editProduct: vi.fn() } : null}>
         <ProductRail title="Pantry" href="/category/pantry" products={products} />
       </StorefrontAdminProvider>
     </AdminStoreViewProvider>,
@@ -59,74 +58,110 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-describe('ProductRail optimistic reordering', () => {
+describe('ProductRail reorder mode', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            environment: 'test',
-            store_name: 'Store',
-            store_phone: '',
-            store_address: '',
-            store_maps_url: '',
-            feedback_email: '',
-            phone_otp_enabled: false,
-            turnstile_enabled: false,
-            supabase_url: '',
-            supabase_anon_key: '',
-            vapid_public_key: '',
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              environment: 'test',
+              store_name: 'Store',
+              store_phone: '',
+              store_address: '',
+              store_maps_url: '',
+              feedback_email: '',
+              phone_otp_enabled: false,
+              turnstile_enabled: false,
+              supabase_url: '',
+              supabase_anon_key: '',
+              vapid_public_key: '',
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
       ),
     );
     reorderMock.mutateAsync.mockReset();
+    reorderMock.bustCatalogue.mockReset();
   });
 
-  it('swaps cards immediately and accepts another click while a save is pending', async () => {
+  it('shows no per-card controls in normal mode and enters reorder mode without a request', async () => {
     const user = userEvent.setup();
-    const firstSave = deferred<{ updated_count: number }>();
-    const secondSave = deferred<{ updated_count: number }>();
-    reorderMock.mutateAsync.mockReturnValueOnce(firstSave.promise).mockReturnValueOnce(secondSave.promise);
     renderRail();
 
+    expect(
+      screen.queryByRole('button', { name: 'Move Alpha later in this shelf' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reorder products in Pantry' }));
+    expect(screen.getByText(/drag, use arrows, then save/i)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Drag Alpha to reorder' })).toBeVisible();
+    expect(reorderMock.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('stages changes locally and sends one request with the final order only on Save', async () => {
+    const user = userEvent.setup();
+    const save = deferred<{ updated_count: number }>();
+    reorderMock.mutateAsync.mockReturnValue(save.promise);
+    renderRail();
+
+    await user.click(screen.getByRole('button', { name: 'Reorder products in Pantry' }));
     await user.click(screen.getByRole('button', { name: 'Move Alpha later in this shelf' }));
     expect(shownOrder()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-    expect(reorderMock.mutateAsync).toHaveBeenNthCalledWith(1, {
-      product_ids: ['product-b', 'product-a', 'product-c'],
-    });
-
     await user.click(screen.getByRole('button', { name: 'Move Alpha later in this shelf' }));
     expect(shownOrder()).toEqual(['Bravo', 'Charlie', 'Alpha']);
-    expect(reorderMock.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(reorderMock.mutateAsync).not.toHaveBeenCalled();
 
-    await act(async () => firstSave.resolve({ updated_count: 3 }));
-    await waitFor(() => expect(reorderMock.mutateAsync).toHaveBeenCalledTimes(2));
-    expect(reorderMock.mutateAsync).toHaveBeenNthCalledWith(2, {
+    await user.click(screen.getByRole('button', { name: 'Save order' }));
+    expect(reorderMock.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(reorderMock.mutateAsync).toHaveBeenCalledWith({
       product_ids: ['product-b', 'product-c', 'product-a'],
     });
-    await act(async () => secondSave.resolve({ updated_count: 3 }));
+    await act(async () => save.resolve({ updated_count: 3 }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save order' })).not.toBeInTheDocument(),
+    );
     expect(shownOrder()).toEqual(['Bravo', 'Charlie', 'Alpha']);
+    expect(reorderMock.bustCatalogue).toHaveBeenCalledTimes(1);
   });
 
-  it('rolls back only after the latest save fails, then clears the error on success', async () => {
+  it('cancels to the original order with no request', async () => {
     const user = userEvent.setup();
-    const failedSave = deferred<{ updated_count: number }>();
-    const retrySave = deferred<{ updated_count: number }>();
-    reorderMock.mutateAsync.mockReturnValueOnce(failedSave.promise).mockReturnValueOnce(retrySave.promise);
     renderRail();
 
+    await user.click(screen.getByRole('button', { name: 'Reorder products in Pantry' }));
     await user.click(screen.getByRole('button', { name: 'Move Alpha later in this shelf' }));
     expect(shownOrder()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-    await act(async () => failedSave.reject(new Error('Network unavailable')));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save shelf order: Network unavailable');
-    expect(shownOrder()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
+    expect(shownOrder()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(reorderMock.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft after a failed save and lets the admin retry', async () => {
+    const user = userEvent.setup();
+    const retry = deferred<{ updated_count: number }>();
+    reorderMock.mutateAsync
+      .mockRejectedValueOnce(new Error('Network unavailable'))
+      .mockReturnValueOnce(retry.promise);
+    renderRail();
+
+    await user.click(screen.getByRole('button', { name: 'Reorder products in Pantry' }));
     await user.click(screen.getByRole('button', { name: 'Move Alpha later in this shelf' }));
+    await user.click(screen.getByRole('button', { name: 'Save order' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
     expect(shownOrder()).toEqual(['Bravo', 'Alpha', 'Charlie']);
-    await act(async () => retrySave.resolve({ updated_count: 3 }));
+
+    await user.click(screen.getByRole('button', { name: 'Save order' }));
+    expect(reorderMock.mutateAsync).toHaveBeenCalledTimes(2);
+    await act(async () => retry.resolve({ updated_count: 3 }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(shownOrder()).toEqual(['Bravo', 'Alpha', 'Charlie']);
+  });
+
+  it('does not expose reorder controls to shoppers', () => {
+    renderRail(false);
+    expect(screen.queryByRole('button', { name: /Reorder products/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Drag .* to reorder/ })).not.toBeInTheDocument();
   });
 });
