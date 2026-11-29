@@ -177,6 +177,7 @@ function SettingsForm({ settings }: { settings: SettingsOut }) {
       default_delivery_days: form.default_delivery_days,
       default_delivery_profile_id: form.default_delivery_profile_id ?? null,
       is_open: form.is_open,
+      closure_message: form.closure_message ?? '',
       tier_gold_paise: toPaise(rupees.tier_gold_paise),
       tier_platinum_paise: toPaise(rupees.tier_platinum_paise),
       tier_diamond_paise: toPaise(rupees.tier_diamond_paise),
@@ -224,6 +225,23 @@ function SettingsForm({ settings }: { settings: SettingsOut }) {
             {form.is_open ? 'Open' : 'Closed'}
           </Button>
         </div>
+        {!form.is_open && (
+          <label className="block text-xs font-semibold" htmlFor="closure-message">
+            Message shown to customers while closed
+            <Textarea
+              id="closure-message"
+              className="mt-1"
+              rows={3}
+              maxLength={500}
+              value={form.closure_message ?? ''}
+              placeholder="For example: We’re closed for maintenance today and will reopen tomorrow."
+              onChange={(event) => setForm({ ...form, closure_message: event.target.value })}
+            />
+            <span className="mt-1 block font-normal text-muted-foreground">
+              This replaces the storefront until you reopen the shop. Up to 500 characters.
+            </span>
+          </label>
+        )}
         <label className="block text-xs font-semibold" htmlFor="name">
           Name
           <Input

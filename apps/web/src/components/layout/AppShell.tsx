@@ -9,6 +9,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { OfferBanner } from '@/components/layout/OfferBanner';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { StoreClosedPage } from '@/components/layout/StoreClosedPage';
 import { PhonePrompt } from '@/features/auth/PhonePrompt';
 import { useAuth } from '@/features/auth/useAuth';
 import { CartProvider } from '@/features/cart/CartProvider';
@@ -62,6 +63,24 @@ export function AppShell() {
     (CUSTOMER_ONLY_PATHS.includes(location.pathname) || location.pathname.startsWith('/orders/'))
   ) {
     return <Navigate to="/" replace />;
+  }
+
+  // Keep merchant sign-in available so an owner can reopen the store. All other
+  // customer routes (including unknown paths) become the same static notice.
+  if (
+    !adminStoreMode &&
+    config.data?.store_open === false &&
+    !['/sign-in', '/forgot-password'].includes(location.pathname)
+  ) {
+    return (
+      <StoreClosedPage
+        storeName={config.data.store_name}
+        storePhone={config.data.store_phone}
+        storeAddress={config.data.store_address}
+        storeMapsUrl={config.data.store_maps_url}
+        closureMessage={config.data.closure_message}
+      />
+    );
   }
 
   return (

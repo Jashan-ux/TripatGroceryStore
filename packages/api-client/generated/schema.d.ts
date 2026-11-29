@@ -3258,6 +3258,11 @@ export interface components {
         /** PublicConfig */
         PublicConfig: {
             /**
+             * Closure Message
+             * @default
+             */
+            closure_message: string;
+            /**
              * Default Delivery Days
              * @default 1
              */
@@ -3662,6 +3667,11 @@ export interface components {
          * @description The whole singleton row, so the form can show every number it can change.
          */
         SettingsOut: {
+            /**
+             * Closure Message
+             * @default
+             */
+            closure_message: string;
             /** Default Delivery Days */
             default_delivery_days: number;
             /** Default Delivery Profile Id */
@@ -3717,6 +3727,8 @@ export interface components {
          * @description Every field optional: the form sends only the inputs the owner touched.
          */
         SettingsPatchIn: {
+            /** Closure Message */
+            closure_message?: string | null;
             /** Default Delivery Days */
             default_delivery_days?: number | null;
             /** Default Delivery Profile Id */

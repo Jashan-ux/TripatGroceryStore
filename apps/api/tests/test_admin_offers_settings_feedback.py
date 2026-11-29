@@ -54,6 +54,7 @@ async def restore_settings():
         "serviceable_pincodes",
         "default_delivery_days",
         "is_open",
+        "closure_message",
         "low_stock_threshold",
         "scratch_threshold_paise",
         "scratch_min_paise",
@@ -219,15 +220,20 @@ async def test_the_owner_can_pause_and_reopen_the_store(
 ) -> None:
     closed = await async_client.patch(
         "/api/v1/admin/settings",
-        json={"is_open": False},
+        json={
+            "is_open": False,
+            "closure_message": "Closed for one day while we carry out maintenance.",
+        },
         headers=admin["headers"],
     )
     assert closed.status_code == 200, closed.text
     assert closed.json()["is_open"] is False
+    assert closed.json()["closure_message"] == "Closed for one day while we carry out maintenance."
 
     config = await async_client.get("/api/v1/config")
     assert config.status_code == 200
     assert config.json()["store_open"] is False
+    assert config.json()["closure_message"] == "Closed for one day while we carry out maintenance."
 
     denied = await async_client.patch(
         "/api/v1/admin/settings", json={"is_open": True}, headers=customer["headers"]

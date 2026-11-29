@@ -65,6 +65,7 @@ def settings_out(row: StoreSettings) -> SettingsOut:
         default_delivery_days=row.default_delivery_days,
         default_delivery_profile_id=row.default_delivery_profile_id,
         is_open=row.is_open,
+        closure_message=row.closure_message,
         low_stock_threshold=row.low_stock_threshold,
         referral_referrer_reward_paise=row.referral_referrer_reward_paise,
         referral_friend_discount_pct=row.referral_friend_discount_pct,
@@ -95,6 +96,7 @@ def _snapshot(row: StoreSettings) -> dict[str, Any]:
             str(row.default_delivery_profile_id) if row.default_delivery_profile_id else None
         ),
         "is_open": row.is_open,
+        "closure_message": row.closure_message,
         "low_stock_threshold": row.low_stock_threshold,
         "referral_referrer_reward_paise": row.referral_referrer_reward_paise,
         "referral_friend_discount_pct": row.referral_friend_discount_pct,

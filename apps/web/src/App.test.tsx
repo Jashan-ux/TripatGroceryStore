@@ -15,6 +15,8 @@ const configResponse = {
   store_address: 'Tripat Pansari MSG Store, near Sabji Mandi, Mandi Dabwali, 125104',
   store_maps_url: 'https://maps.app.goo.gl/test',
   feedback_email: 'tripatinsan029@gmail.com',
+  store_open: true,
+  closure_message: '',
   phone_otp_enabled: false,
   turnstile_enabled: false,
   supabase_url: '',
@@ -142,6 +144,34 @@ describe('App shell', () => {
     renderWithProviders(<App />, { route: '/does-not-exist' });
     expect(await screen.findByText('Page not found')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/');
+  });
+
+  it('shows a static closure page instead of storefront routes while closed', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/v1/config')) {
+          return json({
+            ...configResponse,
+            store_open: false,
+            closure_message: 'Closed today for maintenance. Please visit us tomorrow.',
+          });
+        }
+        return mockFetch()(input);
+      }),
+    );
+    renderWithProviders(<App />, { route: '/does-not-exist' });
+
+    expect(await screen.findByRole('heading', { name: /we’ll be back soon/i })).toBeInTheDocument();
+    expect(
+      screen.getByText('Closed today for maintenance. Please visit us tomorrow.'),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /merchant sign in/i })).toHaveAttribute(
+      'href',
+      '/sign-in?next=%2Fadmin',
+    );
+    expect(screen.queryByText('Page not found')).not.toBeInTheDocument();
   });
 
   it('opens the customer storefront as the single admin workspace with editing actions', async () => {

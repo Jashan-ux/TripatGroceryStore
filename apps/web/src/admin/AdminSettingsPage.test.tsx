@@ -17,6 +17,7 @@ const settings = {
   default_delivery_days: 1,
   default_delivery_profile_id: null,
   is_open: true,
+  closure_message: '',
   low_stock_threshold: 5,
   referral_referrer_reward_paise: 10000,
   referral_friend_discount_pct: 10,
@@ -65,6 +66,7 @@ function mockFetch(options: { reject?: boolean } = {}) {
           store_maps_url: settings.store_maps_url,
           feedback_email: settings.feedback_email,
           store_open: settings.is_open,
+          closure_message: settings.closure_message,
           phone_otp_enabled: false,
           turnstile_enabled: false,
           supabase_url: '',
@@ -147,10 +149,15 @@ describe('AdminSettingsPage', () => {
     expect(availability).toHaveAttribute('aria-pressed', 'true');
     await user.click(availability);
     expect(screen.getByRole('button', { name: 'Closed' })).toHaveAttribute('aria-pressed', 'false');
+    const closureMessage = screen.getByLabelText(/message shown to customers while closed/i);
+    await user.type(closureMessage, 'Closed today for maintenance.');
     await user.click(screen.getByRole('button', { name: /save settings/i }));
 
     await waitFor(() => {
-      expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ is_open: false });
+      expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({
+        is_open: false,
+        closure_message: 'Closed today for maintenance.',
+      });
     });
   });
 

@@ -44,6 +44,7 @@ class PublicConfig(APIModel):
     serviceable_pincodes: list[str] = Field(default_factory=lambda: ["125104", "125201"])
     default_delivery_days: int = 1
     store_open: bool = True
+    closure_message: str = ""
     phone_otp_enabled: bool
     turnstile_enabled: bool
     supabase_url: str = ""

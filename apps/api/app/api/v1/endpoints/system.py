@@ -117,6 +117,7 @@ async def public_config(session: OptionalSessionDep) -> PublicConfig:
                 "serviceable_pincodes": list(store.serviceable_pincodes),
                 "default_delivery_days": store.default_delivery_days,
                 "store_open": store.is_open,
+                "closure_message": store.closure_message,
             }
         )
     return PublicConfig.model_validate(payload)

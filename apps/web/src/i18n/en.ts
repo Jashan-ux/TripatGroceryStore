@@ -31,6 +31,16 @@ export const en = {
       'Our product list goes live with the next update. Call the store and we will take your order right away.',
     loadingCatalogue: 'Loading the catalogue',
   },
+  storeClosed: {
+    badge: 'Temporarily closed',
+    title: 'We’ll be back soon.',
+    defaultMessage:
+      'We’re taking a short pause. Please check back soon, or call the shop if you need help.',
+    thanks: 'Thank you for your patience. Your message from the shop will be updated here.',
+    callStore: 'Call the shop',
+    findUs: 'Find us when we reopen',
+    merchantSignIn: 'Merchant sign in',
+  },
   auth: {
     signInTitle: 'Sign in',
     signUpTitle: 'Create account',

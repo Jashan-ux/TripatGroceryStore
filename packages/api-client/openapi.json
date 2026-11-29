@@ -4672,6 +4672,11 @@
       "PublicConfig": {
         "additionalProperties": false,
         "properties": {
+          "closure_message": {
+            "default": "",
+            "title": "Closure Message",
+            "type": "string"
+          },
           "default_delivery_days": {
             "default": 1,
             "title": "Default Delivery Days",
@@ -5621,6 +5626,11 @@
         "additionalProperties": false,
         "description": "The whole singleton row, so the form can show every number it can change.",
         "properties": {
+          "closure_message": {
+            "default": "",
+            "title": "Closure Message",
+            "type": "string"
+          },
           "default_delivery_days": {
             "title": "Default Delivery Days",
             "type": "integer"
@@ -5757,6 +5767,18 @@
         "additionalProperties": false,
         "description": "Every field optional: the form sends only the inputs the owner touched.",
         "properties": {
+          "closure_message": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closure Message"
+          },
           "default_delivery_days": {
             "anyOf": [
               {
