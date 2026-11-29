@@ -143,9 +143,13 @@ async def list_customers(
 @router.get(
     "/customers/{customer_id}",
     response_model=CustomerProfileOut,
-    summary="One customer, with every recent order",
+    summary="One customer, with a page of complete order history",
 )
 async def get_customer(
-    _: AdminUserDep, session: SessionDep, customer_id: CustomerId
+    _: AdminUserDep,
+    session: SessionDep,
+    customer_id: CustomerId,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CustomerProfileOut:
-    return await service.customer(session, customer_id)
+    return await service.customer(session, customer_id, page=page, page_size=page_size)

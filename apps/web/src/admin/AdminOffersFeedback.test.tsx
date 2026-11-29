@@ -109,6 +109,54 @@ describe('AdminOffersPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('lets the store delete an offer from its history', async () => {
+    const offerId = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+    let deleted = false;
+    const calls = mockFetch({
+      '/api/v1/offers/current': () => ({ offer: null }),
+      '/api/v1/admin/offers': (call) => {
+        if (call.method === 'DELETE') {
+          deleted = true;
+          return { outcome: 'deleted' };
+        }
+        return {
+          items: deleted
+            ? []
+            : [
+                {
+                  id: offerId,
+                  title: 'Diwali hours: open till 9pm',
+                  body: 'All week.',
+                  href: '/',
+                  audience: 'all',
+                  is_active: true,
+                  expires_at: null,
+                  recipients: 12,
+                  emails_queued: 9,
+                  push_queued: 0,
+                  sent_at: '2026-11-25T10:00:00Z',
+                  created_at: '2026-11-25T10:00:00Z',
+                },
+              ],
+          total: deleted ? 0 : 1,
+          page: 1,
+          page_size: 20,
+          total_pages: 1,
+        };
+      },
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const user = userEvent.setup();
+    renderWithProviders(<AdminOffersPage />, { route: '/admin/offers' });
+
+    await user.click(await screen.findByRole('button', { name: /delete offer: diwali hours/i }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'DELETE' && call.url.endsWith(offerId))).toBe(true);
+    });
+    await waitFor(() => expect(screen.queryByText('Diwali hours: open till 9pm')).not.toBeInTheDocument());
+  });
+
   it('shows what is live on the storefront right now', async () => {
     mockFetch({
       '/api/v1/offers/current': () => ({

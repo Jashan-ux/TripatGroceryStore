@@ -8,13 +8,14 @@ import { CART_STORAGE_KEY } from '@/features/cart/storage';
 import { renderWithProviders } from '@/test/render';
 
 // Checkout is for signed-in customers (addresses + a phone number for the rider).
+const authMock = vi.hoisted(() => ({ phone: '9876543210' }));
 vi.mock('@/features/auth/useAuth', () => ({
   useAuth: () => ({
     status: 'authenticated',
     profile: {
       id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       name: 'Jashan',
-      phone: '9876543210',
+      phone: authMock.phone,
       email: 'jashan@example.com',
     },
     isAdmin: false,
@@ -198,9 +199,21 @@ const quoteBodies = (calls: { url: string; body: unknown }[]) =>
 
 describe('CheckoutPage wallet and addresses', () => {
   beforeEach(() => {
+    authMock.phone = '9876543210';
     vi.unstubAllGlobals();
     localStorage.clear();
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  });
+
+  it('asks for both an address and contact number before enabling order placement', async () => {
+    authMock.phone = '';
+    mockFetch(() => quote(), { initialAddresses: [] });
+    renderWithProviders(<CheckoutPage />, { route: '/checkout' });
+
+    expect(await screen.findByLabelText('Full name')).toBeInTheDocument();
+    expect(await screen.findByText(/we need a mobile number/i)).toBeInTheDocument();
+    expect(screen.getAllByLabelText('Mobile number')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled();
   });
 
   it('persists a new address and shows it even if the follow-up refresh fails', async () => {

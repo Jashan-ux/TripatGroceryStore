@@ -416,7 +416,26 @@ async def test_a_profile_shows_every_past_order_and_the_average(
     assert [order["id"] for order in body["recent_orders"]] == [second["id"], first["id"]]
     assert body["average_order_paise"] == body["lifetime_spend_paise"] // 2
     assert body["addresses"] == 1
+    assert body["saved_addresses"][0]["line1"]
+    assert body["saved_addresses"][0]["pincode"]
+    assert body["recent_orders"][0]["address"]["line1"]
+    assert body["order_history_total"] == 2
+    assert body["orders_total_pages"] == 1
     assert body["first_order_at"] is not None
+
+    first_page = await async_client.get(
+        f"/api/v1/admin/customers/{customer['profile']['id']}",
+        params={"page": 1, "page_size": 1},
+        headers=admin["headers"],
+    )
+    second_page = await async_client.get(
+        f"/api/v1/admin/customers/{customer['profile']['id']}",
+        params={"page": 2, "page_size": 1},
+        headers=admin["headers"],
+    )
+    assert [order["id"] for order in first_page.json()["recent_orders"]] == [second["id"]]
+    assert [order["id"] for order in second_page.json()["recent_orders"]] == [first["id"]]
+    assert second_page.json()["orders_total_pages"] == 2
 
 
 async def test_the_top_customer_flag_means_the_top_three(

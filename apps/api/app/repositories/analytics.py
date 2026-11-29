@@ -367,11 +367,19 @@ async def customers(
                        p.lifetime_spend_paise,
                        COALESCE(o.orders, 0) AS orders,
                        o.last_order_at,
+                       COALESCE(concat_ws(', ', NULLIF(a.line1, ''), NULLIF(a.city, ''),
+                                          NULLIF(a.pincode, '')), '') AS address_summary,
                        (SELECT COUNT(*) + 1 FROM profiles top_customer
                         WHERE top_customer.role::text = 'customer'
                           AND top_customer.lifetime_spend_paise > p.lifetime_spend_paise
                        ) AS spend_rank
                 FROM profiles p
+                LEFT JOIN LATERAL (
+                  SELECT line1, city, pincode FROM addresses
+                  WHERE profile_id = p.id
+                  ORDER BY is_default DESC, updated_at DESC
+                  LIMIT 1
+                ) a ON TRUE
                 LEFT JOIN (
                   SELECT profile_id, COUNT(*) AS orders, MAX(placed_at) AS last_order_at
                   FROM orders WHERE status <> 'cancelled'
@@ -438,25 +446,58 @@ async def customer_profile(session: AsyncSession, profile_id: uuid.UUID) -> dict
     return dict(row) if row else None
 
 
-async def customer_orders(
-    session: AsyncSession, profile_id: uuid.UUID, *, limit: int = 20
-) -> list[dict[str, Any]]:
+async def customer_addresses(session: AsyncSession, profile_id: uuid.UUID) -> list[dict[str, Any]]:
     rows = (
         (
             await session.execute(
                 text(
                     """
-                SELECT id, order_number, status::text AS status, total_paise, item_count, placed_at
-                FROM orders
+                SELECT id, label, recipient_name, phone, line1, line2, landmark,
+                       pincode, city, state, is_default
+                FROM addresses
                 WHERE profile_id = :id
-                ORDER BY placed_at DESC
-                LIMIT :limit
+                ORDER BY is_default DESC, updated_at DESC, created_at DESC
                 """
                 ),
-                {"id": profile_id, "limit": limit},
+                {"id": profile_id},
             )
         )
         .mappings()
         .all()
     )
     return [dict(row) for row in rows]
+
+
+async def customer_orders(
+    session: AsyncSession, profile_id: uuid.UUID, *, page: int, page_size: int
+) -> dict[str, Any]:
+    total = int(
+        await session.scalar(
+            text("SELECT COUNT(*) FROM orders WHERE profile_id = :id"), {"id": profile_id}
+        )
+        or 0
+    )
+    rows = (
+        (
+            await session.execute(
+                text(
+                    """
+                SELECT id, order_number, status::text AS status, total_paise, item_count,
+                       placed_at, address_snapshot AS address
+                FROM orders
+                WHERE profile_id = :id
+                ORDER BY placed_at DESC, id DESC
+                LIMIT :limit OFFSET :offset
+                """
+                ),
+                {
+                    "id": profile_id,
+                    "limit": page_size,
+                    "offset": (page - 1) * page_size,
+                },
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return {"rows": [dict(row) for row in rows], "total": total}

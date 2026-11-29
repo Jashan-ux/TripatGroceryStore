@@ -92,11 +92,12 @@ export function useAdminCustomers(params: { q: string; tier: string; sort: strin
   });
 }
 
-export function useCustomerProfile(customerId: string | null) {
+export function useCustomerProfile(customerId: string | null, page = 1, pageSize = 20) {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
   return useQuery<CustomerProfileOut>({
-    queryKey: ['admin', 'customer', customerId],
+    queryKey: ['admin', 'customer', customerId, page, pageSize],
     queryFn: ({ signal }) =>
-      api.get<CustomerProfileOut>(`/api/v1/admin/customers/${customerId}`, { signal }),
+      api.get<CustomerProfileOut>(`/api/v1/admin/customers/${customerId}?${params}`, { signal }),
     enabled: Boolean(customerId),
   });
 }

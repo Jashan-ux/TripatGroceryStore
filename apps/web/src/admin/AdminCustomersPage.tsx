@@ -1,4 +1,4 @@
-import { Search, Star, UserRound } from 'lucide-react';
+import { History, MapPin, Search, Star, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -145,6 +145,12 @@ export function AdminCustomersPage() {
                   {customer.phone || customer.email || 'No contact details'}
                   {customer.last_order_at && ` · Last order ${formatIst(customer.last_order_at)}`}
                 </p>
+                {customer.address_summary && (
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                    <MapPin className="size-3 shrink-0" aria-hidden="true" />
+                    {customer.address_summary}
+                  </p>
+                )}
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-bold tabular-nums">
@@ -161,6 +167,9 @@ export function AdminCustomersPage() {
                   >
                     {customer.tier}
                   </Badge>
+                </p>
+                <p className="mt-1 flex items-center justify-end gap-1 text-xs font-semibold text-primary">
+                  <History className="size-3.5" aria-hidden="true" /> View history
                 </p>
               </div>
             </Link>

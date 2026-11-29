@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OfferBanner } from '@/components/layout/OfferBanner';
@@ -60,29 +59,15 @@ describe('OfferBanner', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
-  it('stays dismissed on the next visit, but a new offer still appears', async () => {
+  it('does not give customers a control to dismiss the live offer', async () => {
     mockOffer(offer);
-    const user = userEvent.setup();
-    const first = renderWithProviders(<OfferBanner />);
-
-    await user.click(
-      await screen.findByRole('button', { name: new RegExp(`dismiss offer: ${offer.title}`, 'i') }),
-    );
-    expect(screen.queryByText(offer.title)).not.toBeInTheDocument();
-    expect(window.localStorage.getItem('msg.offer.dismissed')).toBe(offer.id);
-    first.unmount();
-
-    // Same offer, fresh visit: still hidden.
-    const second = renderWithProviders(<OfferBanner />);
-    await waitFor(() => expect(second.container).toBeEmptyDOMElement());
-
-    // A newer offer is not suppressed by the old dismissal.
-    mockOffer({
-      ...offer,
-      id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-      title: 'Sunday: fresh paneer',
-    });
+    // Older versions stored a client-side dismissal; the shop-controlled offer
+    // remains visible regardless of that stale preference.
+    window.localStorage.setItem('msg.offer.dismissed', offer.id);
     renderWithProviders(<OfferBanner />);
-    expect(await screen.findByText('Sunday: fresh paneer')).toBeInTheDocument();
+
+    expect(await screen.findByRole('link', { name: offer.title })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /dismiss offer/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Close')).not.toBeInTheDocument();
   });
 });

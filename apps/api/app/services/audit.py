@@ -36,6 +36,31 @@ def diff(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     return changed
 
 
+async def record_many(
+    session: AsyncSession,
+    *,
+    actor: Profile,
+    action: str,
+    entity: str,
+    entries: list[tuple[uuid.UUID, str, dict[str, Any], dict[str, Any]]],
+) -> list[AuditLog]:
+    """Write related audit entries with one flush (used by bulk catalogue changes)."""
+    rows = [
+        AuditLog(
+            actor_id=actor.id,
+            actor_email=actor.email,
+            action=action[:60],
+            entity=entity[:40],
+            entity_id=entity_id,
+            summary=summary[:200],
+            before=before,
+            after=after,
+        )
+        for entity_id, summary, before, after in entries
+    ]
+    return await repo.add_audits(session, rows)
+
+
 async def record(
     session: AsyncSession,
     *,
@@ -62,4 +87,4 @@ async def record(
     return await repo.add_audit(session, row)
 
 
-__all__ = ["diff", "record"]
+__all__ = ["diff", "record", "record_many"]

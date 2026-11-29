@@ -52,8 +52,6 @@ from app.schemas.admin_analytics import (
 MAX_RANGE_DAYS = 366
 #: How many customers carry the "top customer" flag.
 TOP_CUSTOMER_COUNT = 3
-#: Recent orders on a profile — enough to recognise someone, not the whole history.
-PROFILE_ORDER_LIMIT = 20
 
 
 def today_in_shop_time() -> date:
@@ -210,6 +208,7 @@ def _customer_row(row: Any) -> CustomerRowOut:
         name=row["name"],
         phone=row["phone"] or "",
         email=row["email"],
+        address_summary=row["address_summary"] or "",
         tier=row["tier"],
         lifetime_spend_paise=row["lifetime_spend_paise"],
         orders=int(row["orders"]),
@@ -241,13 +240,21 @@ async def customers(
     )
 
 
-async def customer(session: AsyncSession, profile_id: uuid.UUID) -> CustomerProfileOut:
+async def customer(
+    session: AsyncSession,
+    profile_id: uuid.UUID,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+) -> CustomerProfileOut:
     row = await repository.customer_profile(session, profile_id)
     if row is None:
         raise NotFoundError("That customer does not exist.", code="customer_not_found")
-    orders = await repository.customer_orders(session, profile_id, limit=PROFILE_ORDER_LIMIT)
+    history = await repository.customer_orders(session, profile_id, page=page, page_size=page_size)
+    saved_addresses = await repository.customer_addresses(session, profile_id)
     total = int(row["orders"])
     spend = int(row["lifetime_spend_paise"])
+    history_total = int(history["total"])
     return CustomerProfileOut(
         id=row["id"],
         name=row["name"],
@@ -262,15 +269,10 @@ async def customer(session: AsyncSession, profile_id: uuid.UUID) -> CustomerProf
         average_order_paise=(spend // total) if total else 0,
         is_top=int(row["spend_rank"]) <= TOP_CUSTOMER_COUNT and spend > 0,
         addresses=int(row["addresses"] or 0),
-        recent_orders=[
-            CustomerOrderOut(
-                id=order["id"],
-                order_number=order["order_number"],
-                status=order["status"],
-                total_paise=order["total_paise"],
-                item_count=order["item_count"],
-                placed_at=order["placed_at"],
-            )
-            for order in orders
-        ],
+        saved_addresses=saved_addresses,
+        recent_orders=[CustomerOrderOut(**order) for order in history["rows"]],
+        order_history_total=history_total,
+        orders_page=page,
+        orders_page_size=page_size,
+        orders_total_pages=max(1, (history_total + page_size - 1) // page_size),
     )

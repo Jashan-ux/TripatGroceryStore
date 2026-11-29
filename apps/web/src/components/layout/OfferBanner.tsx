@@ -1,15 +1,11 @@
-import { Megaphone, X } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { useOfferBanner } from '@/features/offers/queries';
 
-/**
- * The slide-down strip under the header. It is an `aria-live="polite"` region so
- * a screen reader announces a new offer once, and it is dismissible — a notice
- * that cannot be closed is an obstruction, not a message.
- */
+/** The shop-controlled live offer strip under the header. */
 export function OfferBanner() {
-  const { offer, dismiss } = useOfferBanner();
+  const { offer } = useOfferBanner();
   if (!offer) return null;
 
   return (
@@ -28,14 +24,6 @@ export function OfferBanner() {
             <p className="mt-0.5 line-clamp-2 text-xs text-primary-800">{offer.body}</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => dismiss(offer.id)}
-          aria-label={`Dismiss offer: ${offer.title}`}
-          className="-m-1 shrink-0 rounded-lg p-1 text-primary-700 hover:bg-primary-100"
-        >
-          <X className="size-4" aria-hidden="true" />
-        </button>
       </div>
     </div>
   );

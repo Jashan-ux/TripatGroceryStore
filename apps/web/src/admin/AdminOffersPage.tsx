@@ -1,8 +1,13 @@
 import type { OfferIn } from '@tripat/api-client';
-import { Megaphone, Send } from 'lucide-react';
+import { Megaphone, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { useAdminOffers, useCurrentOfferAdmin, useSendOffer } from '@/admin/adminCatalogue';
+import {
+  useAdminOffers,
+  useCurrentOfferAdmin,
+  useDeleteOffer,
+  useSendOffer,
+} from '@/admin/adminCatalogue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -32,6 +37,7 @@ export function AdminOffersPage() {
   const history = useAdminOffers(page);
   const current = useCurrentOfferAdmin();
   const send = useSendOffer();
+  const deleteOffer = useDeleteOffer();
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -174,6 +180,11 @@ export function AdminOffersPage() {
 
       <section className="space-y-2">
         <h2 className="text-sm font-bold">What has been sent</h2>
+        {deleteOffer.isError && (
+          <p role="alert" className="rounded-lg bg-warning-soft p-2.5 text-sm text-warning">
+            {deleteOffer.error.message}
+          </p>
+        )}
         {history.isPending ? (
           <Skeleton className="h-40 w-full rounded-xl" />
         ) : (history.data?.items ?? []).length === 0 ? (
@@ -186,7 +197,21 @@ export function AdminOffersPage() {
               <li key={offer.id} className="rounded-xl border border-border bg-card p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-1">
                   <p className="font-semibold">{offer.title}</p>
-                  <p className="text-xs text-muted-foreground">{formatIst(offer.sent_at)}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">{formatIst(offer.sent_at)}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Delete offer: ${offer.title}`}
+                      disabled={deleteOffer.isPending}
+                      onClick={() => {
+                        if (!window.confirm(`Delete “${offer.title}” from offers?`)) return;
+                        deleteOffer.mutate(offer.id);
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" /> Delete
+                    </Button>
+                  </div>
                 </div>
                 {offer.body && <p className="mt-0.5 text-sm text-muted-foreground">{offer.body}</p>}
                 <p className="mt-1 text-xs">

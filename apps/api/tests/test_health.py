@@ -36,6 +36,7 @@ def test_public_config_exposes_store_contact_but_no_secrets(client: TestClient) 
     assert body["store_phone"] == "+91 87089-73386"
     assert body["feedback_email"] == "tripatinsan029@gmail.com"
     assert "Mandi Dabwali" in body["store_address"]
+    assert body["closure_message"] == ""
     serialized = str(body).lower()
     for secret in ("service_role", "secret", "password", "database_url", "private"):
         assert secret not in serialized

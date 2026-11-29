@@ -26,6 +26,9 @@ class SettingsOut(APIModel):
     minimum_order_paise: int
     serviceable_pincodes: list[str]
     default_delivery_days: int
+    default_delivery_profile_id: uuid.UUID | None = None
+    is_open: bool
+    closure_message: str = ""
     low_stock_threshold: int
     referral_referrer_reward_paise: int
     referral_friend_discount_pct: int
@@ -52,6 +55,9 @@ class SettingsPatchIn(APIModel):
     minimum_order_paise: int | None = Field(default=None, ge=0, le=10_00_00_000)
     serviceable_pincodes: list[Pincode] | None = Field(default=None, max_length=200)
     default_delivery_days: int | None = Field(default=None, ge=0, le=14)
+    default_delivery_profile_id: uuid.UUID | None = None
+    is_open: bool | None = None
+    closure_message: str | None = Field(default=None, max_length=500)
     low_stock_threshold: int | None = Field(default=None, ge=0, le=100_000)
     referral_referrer_reward_paise: int | None = Field(default=None, ge=0, le=1_00_000)
     referral_friend_discount_pct: int | None = Field(default=None, ge=0, le=50)
@@ -63,6 +69,11 @@ class SettingsPatchIn(APIModel):
     tier_gold_paise: int | None = Field(default=None, ge=0, le=1_00_00_00_000)
     tier_platinum_paise: int | None = Field(default=None, ge=0, le=1_00_00_00_000)
     tier_diamond_paise: int | None = Field(default=None, ge=0, le=1_00_00_00_000)
+
+    @field_validator("closure_message")
+    @classmethod
+    def _trim_closure_message(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
 
     @field_validator("serviceable_pincodes")
     @classmethod

@@ -11,7 +11,11 @@ export function useStoreConfig() {
   return useQuery<PublicConfig>({
     queryKey: ['config'],
     queryFn: ({ signal }) => api.get<PublicConfig>('/api/v1/config', { signal }),
-    staleTime: 60 * 60 * 1000,
+    // Availability and the closure notice are merchant-edited live settings.
+    // Recheck on tab focus so a long-open storefront promptly reflects a close.
+    staleTime: 30_000,
     gcTime: 24 * 60 * 60 * 1000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
   });
 }

@@ -13,6 +13,7 @@ is how many opted-in browser endpoints matched the audience.
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -140,6 +141,28 @@ async def send(
         },
     )
     return offer, push_targets
+
+
+async def delete(session: AsyncSession, actor: Profile, offer_id: uuid.UUID) -> bool:
+    """Delete an offer from the admin history and storefront, retaining an audit record."""
+    offer = await repo.get_offer(session, offer_id)
+    if offer is None:
+        return False
+    await audit.record(
+        session,
+        actor=actor,
+        action="offer.deleted",
+        entity="offer",
+        entity_id=offer.id,
+        summary=offer.title,
+        before={
+            "title": offer.title,
+            "audience": offer.audience.value,
+            "is_active": offer.is_active,
+        },
+    )
+    await repo.delete_offer(session, offer)
+    return True
 
 
 async def current(session: AsyncSession) -> Offer | None:
