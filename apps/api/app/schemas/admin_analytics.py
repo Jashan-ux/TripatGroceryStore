@@ -123,6 +123,7 @@ class CustomerRowOut(APIModel):
     name: str
     phone: str
     email: str
+    address_summary: str = ""
     tier: str
     lifetime_spend_paise: int
     orders: int
@@ -139,6 +140,23 @@ class CustomerListOut(APIModel):
     counts: dict[str, int] = Field(description="Customers per tier across the whole shop.")
 
 
+class CustomerOrderAddressOut(APIModel):
+    label: str = ""
+    recipient_name: str = ""
+    phone: str = ""
+    line1: str = ""
+    line2: str = ""
+    landmark: str = ""
+    pincode: str = ""
+    city: str = ""
+    state: str = ""
+
+
+class CustomerAddressOut(CustomerOrderAddressOut):
+    id: uuid.UUID
+    is_default: bool = False
+
+
 class CustomerOrderOut(APIModel):
     id: uuid.UUID
     order_number: str
@@ -146,6 +164,7 @@ class CustomerOrderOut(APIModel):
     total_paise: int
     item_count: int
     placed_at: datetime
+    address: CustomerOrderAddressOut
 
 
 class CustomerProfileOut(APIModel):
@@ -162,4 +181,11 @@ class CustomerProfileOut(APIModel):
     average_order_paise: int
     is_top: bool
     addresses: int
-    recent_orders: list[CustomerOrderOut] = Field(description="Newest first, capped.")
+    saved_addresses: list[CustomerAddressOut] = Field(default_factory=list)
+    recent_orders: list[CustomerOrderOut] = Field(
+        description="One page of newest-first order history."
+    )
+    order_history_total: int = Field(description="All orders, including cancelled and returned.")
+    orders_page: int = 1
+    orders_page_size: int = 20
+    orders_total_pages: int = 1

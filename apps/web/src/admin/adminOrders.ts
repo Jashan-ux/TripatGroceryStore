@@ -64,6 +64,19 @@ export function useAdminOrders({
   });
 }
 
+/** Small storefront badge showing the number of orders waiting to be accepted. */
+export function useNewOrderCount() {
+  const params = new URLSearchParams({ status: 'processing', page: '1', page_size: '1' });
+  return useQuery<AdminOrderListOut>({
+    queryKey: ['admin', 'orders', 'new-count'],
+    queryFn: ({ signal }) =>
+      api.get<AdminOrderListOut>(`/api/v1/admin/orders?${params.toString()}`, { signal }),
+    staleTime: 20_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+
 export function useAdminOrder(orderId: string | null) {
   return useQuery<OrderOut>({
     queryKey: ['admin', 'order', orderId],

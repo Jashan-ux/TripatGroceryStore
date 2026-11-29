@@ -1,13 +1,16 @@
-import { LayoutGrid, Plus, Upload, Warehouse } from 'lucide-react';
+import { BellRing, LayoutGrid, Plus, Upload, Warehouse } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { StorefrontProductEditor } from '@/admin/StorefrontProductEditor';
+import { useNewOrderCount } from '@/admin/adminOrders';
 import { Button } from '@/components/ui/button';
 
 export function StorefrontAdminBar() {
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const newOrders = useNewOrderCount();
+  const newOrderCount = newOrders.data?.total ?? 0;
 
   return (
     <>
@@ -16,6 +19,27 @@ export function StorefrontAdminBar() {
           <span className="mr-auto text-xs font-bold uppercase tracking-wide text-primary">
             Admin store view
           </span>
+          <Button asChild variant="outline" size="sm" className="relative px-2 sm:px-3">
+            <Link
+              to="/admin/orders"
+              aria-label={
+                newOrderCount > 0
+                  ? `${newOrderCount} new order${newOrderCount === 1 ? '' : 's'}. Open order queue`
+                  : 'Open order queue'
+              }
+            >
+              <BellRing aria-hidden="true" />
+              <span className="hidden sm:inline">Orders</span>
+              {newOrderCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1 -top-1 min-w-5 rounded-full bg-destructive px-1 text-center text-[10px] font-bold leading-5 text-destructive-foreground"
+                >
+                  {newOrderCount > 99 ? '99+' : newOrderCount}
+                </span>
+              )}
+            </Link>
+          </Button>
           <Button size="sm" onClick={() => setAdding(true)}>
             <Plus aria-hidden="true" /> Add product
           </Button>

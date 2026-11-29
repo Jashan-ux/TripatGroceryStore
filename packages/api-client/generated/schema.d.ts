@@ -2093,6 +2093,64 @@ export interface components {
         CurrentOfferOut: {
             offer?: components["schemas"]["OfferOut"] | null;
         };
+        /** CustomerAddressOut */
+        CustomerAddressOut: {
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Landmark
+             * @default
+             */
+            landmark: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Pincode
+             * @default
+             */
+            pincode: string;
+            /**
+             * Recipient Name
+             * @default
+             */
+            recipient_name: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+        };
         /** CustomerListOut */
         CustomerListOut: {
             /**
@@ -2113,8 +2171,57 @@ export interface components {
             /** Total Pages */
             total_pages: number;
         };
+        /** CustomerOrderAddressOut */
+        CustomerOrderAddressOut: {
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Landmark
+             * @default
+             */
+            landmark: string;
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Pincode
+             * @default
+             */
+            pincode: string;
+            /**
+             * Recipient Name
+             * @default
+             */
+            recipient_name: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+        };
         /** CustomerOrderOut */
         CustomerOrderOut: {
+            address: components["schemas"]["CustomerOrderAddressOut"];
             /**
              * Id
              * Format: uuid
@@ -2157,22 +2264,49 @@ export interface components {
             lifetime_spend_paise: number;
             /** Name */
             name: string;
+            /**
+             * Order History Total
+             * @description All orders, including cancelled and returned.
+             */
+            order_history_total: number;
             /** Orders */
             orders: number;
+            /**
+             * Orders Page
+             * @default 1
+             */
+            orders_page: number;
+            /**
+             * Orders Page Size
+             * @default 20
+             */
+            orders_page_size: number;
+            /**
+             * Orders Total Pages
+             * @default 1
+             */
+            orders_total_pages: number;
             /** Phone */
             phone: string;
             /**
              * Recent Orders
-             * @description Newest first, capped.
+             * @description One page of newest-first order history.
              */
             recent_orders: components["schemas"]["CustomerOrderOut"][];
             /** Referral Code */
             referral_code: string;
+            /** Saved Addresses */
+            saved_addresses?: components["schemas"]["CustomerAddressOut"][];
             /** Tier */
             tier: string;
         };
         /** CustomerRowOut */
         CustomerRowOut: {
+            /**
+             * Address Summary
+             * @default
+             */
+            address_summary: string;
             /** Email */
             email: string;
             /**
@@ -6223,7 +6357,10 @@ export interface operations {
     };
     get_customer_api_v1_admin_customers__customer_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
             header?: never;
             path: {
                 /** @description Customer id */

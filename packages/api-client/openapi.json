@@ -1915,6 +1915,71 @@
         "title": "CurrentOfferOut",
         "type": "object"
       },
+      "CustomerAddressOut": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "landmark": {
+            "default": "",
+            "title": "Landmark",
+            "type": "string"
+          },
+          "line1": {
+            "default": "",
+            "title": "Line1",
+            "type": "string"
+          },
+          "line2": {
+            "default": "",
+            "title": "Line2",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "title": "Phone",
+            "type": "string"
+          },
+          "pincode": {
+            "default": "",
+            "title": "Pincode",
+            "type": "string"
+          },
+          "recipient_name": {
+            "default": "",
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "state": {
+            "default": "",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CustomerAddressOut",
+        "type": "object"
+      },
       "CustomerListOut": {
         "additionalProperties": false,
         "properties": {
@@ -1961,9 +2026,64 @@
         "title": "CustomerListOut",
         "type": "object"
       },
+      "CustomerOrderAddressOut": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "landmark": {
+            "default": "",
+            "title": "Landmark",
+            "type": "string"
+          },
+          "line1": {
+            "default": "",
+            "title": "Line1",
+            "type": "string"
+          },
+          "line2": {
+            "default": "",
+            "title": "Line2",
+            "type": "string"
+          },
+          "phone": {
+            "default": "",
+            "title": "Phone",
+            "type": "string"
+          },
+          "pincode": {
+            "default": "",
+            "title": "Pincode",
+            "type": "string"
+          },
+          "recipient_name": {
+            "default": "",
+            "title": "Recipient Name",
+            "type": "string"
+          },
+          "state": {
+            "default": "",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "title": "CustomerOrderAddressOut",
+        "type": "object"
+      },
       "CustomerOrderOut": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "$ref": "#/components/schemas/CustomerOrderAddressOut"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1997,7 +2117,8 @@
           "status",
           "total_paise",
           "item_count",
-          "placed_at"
+          "placed_at",
+          "address"
         ],
         "title": "CustomerOrderOut",
         "type": "object"
@@ -2058,8 +2179,28 @@
             "title": "Name",
             "type": "string"
           },
+          "order_history_total": {
+            "description": "All orders, including cancelled and returned.",
+            "title": "Order History Total",
+            "type": "integer"
+          },
           "orders": {
             "title": "Orders",
+            "type": "integer"
+          },
+          "orders_page": {
+            "default": 1,
+            "title": "Orders Page",
+            "type": "integer"
+          },
+          "orders_page_size": {
+            "default": 20,
+            "title": "Orders Page Size",
+            "type": "integer"
+          },
+          "orders_total_pages": {
+            "default": 1,
+            "title": "Orders Total Pages",
             "type": "integer"
           },
           "phone": {
@@ -2067,7 +2208,7 @@
             "type": "string"
           },
           "recent_orders": {
-            "description": "Newest first, capped.",
+            "description": "One page of newest-first order history.",
             "items": {
               "$ref": "#/components/schemas/CustomerOrderOut"
             },
@@ -2077,6 +2218,13 @@
           "referral_code": {
             "title": "Referral Code",
             "type": "string"
+          },
+          "saved_addresses": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressOut"
+            },
+            "title": "Saved Addresses",
+            "type": "array"
           },
           "tier": {
             "title": "Tier",
@@ -2097,7 +2245,8 @@
           "average_order_paise",
           "is_top",
           "addresses",
-          "recent_orders"
+          "recent_orders",
+          "order_history_total"
         ],
         "title": "CustomerProfileOut",
         "type": "object"
@@ -2105,6 +2254,11 @@
       "CustomerRowOut": {
         "additionalProperties": false,
         "properties": {
+          "address_summary": {
+            "default": "",
+            "title": "Address Summary",
+            "type": "string"
+          },
           "email": {
             "title": "Email",
             "type": "string"
@@ -9616,6 +9770,29 @@
               "format": "uuid",
               "title": "Customer Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
             }
           }
         ],

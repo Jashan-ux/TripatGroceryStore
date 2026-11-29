@@ -1,4 +1,5 @@
-import { ArrowLeft, MapPin, Star } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Star } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +12,10 @@ import { formatIst, formatPaise, toTelHref } from '@/lib/utils';
 /** The customer's shop history — what makes this a useful profile instead of a row. */
 export function AdminCustomerProfilePage() {
   const { customerId } = useParams<{ customerId: string }>();
-  const customer = useCustomerProfile(customerId ?? null);
+  const [pageState, setPageState] = useState({ customerId, page: 1 });
+  const ordersPage = pageState.customerId === customerId ? pageState.page : 1;
+  const changeOrdersPage = (page: number) => setPageState({ customerId, page });
+  const customer = useCustomerProfile(customerId ?? null, ordersPage);
   const data = customer.data;
   usePageTitle(undefined, data ? `${data.name} · Customers · Admin` : 'Customer · Admin');
 
@@ -110,6 +114,51 @@ export function AdminCustomerProfilePage() {
                   {data.last_order_at ? formatIst(data.last_order_at) : 'None yet'}
                 </p>
               </div>
+              <section
+                className="space-y-2 border-t border-border pt-3 sm:col-span-2"
+                aria-labelledby="customer-addresses-title"
+              >
+                <h3
+                  id="customer-addresses-title"
+                  className="flex items-center gap-1.5 text-xs font-bold uppercase text-muted-foreground"
+                >
+                  <MapPin className="size-3.5" aria-hidden="true" /> Saved delivery addresses
+                </h3>
+                {(data.saved_addresses ?? []).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No saved addresses.</p>
+                ) : (
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {(data.saved_addresses ?? []).map((address) => (
+                      <li
+                        key={address.id}
+                        className="rounded-lg border border-border bg-muted/30 p-3"
+                      >
+                        <p className="font-semibold">
+                          {address.label || 'Address'}
+                          {address.is_default && (
+                            <span className="ml-2 text-xs text-primary">Default</span>
+                          )}
+                        </p>
+                        <p className="mt-1">
+                          {address.recipient_name} · {address.phone}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {[
+                            address.line1,
+                            address.line2,
+                            address.landmark,
+                            address.city,
+                            address.state,
+                            address.pincode,
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </CardContent>
           </Card>
 
@@ -117,9 +166,8 @@ export function AdminCustomerProfilePage() {
             <CardHeader className="flex-row items-baseline justify-between gap-2">
               <CardTitle>Past orders</CardTitle>
               <span className="text-xs text-muted-foreground">
-                {data.orders > data.recent_orders.length
-                  ? `Showing the latest ${data.recent_orders.length} of ${data.orders}`
-                  : `${data.recent_orders.length} total`}
+                {data.order_history_total} total orders · page {data.orders_page} of{' '}
+                {data.orders_total_pages}
               </span>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -137,12 +185,41 @@ export function AdminCustomerProfilePage() {
                         {formatIst(order.placed_at)} · {order.item_count} item
                         {order.item_count === 1 ? '' : 's'} · {order.status}
                       </p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {order.address.recipient_name || data.name} ·{' '}
+                        {[order.address.line1, order.address.city, order.address.pincode]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </p>
                     </div>
                     <p className="shrink-0 font-bold tabular-nums">
                       {formatPaise(order.total_paise)}
                     </p>
                   </div>
                 ))
+              )}
+              {data.orders_total_pages > 1 && (
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    className="inline-flex min-h-touch items-center gap-1 rounded-lg border border-border px-3 text-sm font-semibold disabled:opacity-40"
+                    disabled={data.orders_page <= 1}
+                    onClick={() => changeOrdersPage(Math.max(1, ordersPage - 1))}
+                  >
+                    <ChevronLeft className="size-4" aria-hidden="true" /> Previous
+                  </button>
+                  <p className="text-xs text-muted-foreground">
+                    Page {data.orders_page} of {data.orders_total_pages}
+                  </p>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-touch items-center gap-1 rounded-lg border border-border px-3 text-sm font-semibold disabled:opacity-40"
+                    disabled={data.orders_page >= data.orders_total_pages}
+                    onClick={() => changeOrdersPage(ordersPage + 1)}
+                  >
+                    Older orders <ChevronRight className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
               )}
             </CardContent>
           </Card>

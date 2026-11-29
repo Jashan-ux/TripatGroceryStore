@@ -1,5 +1,6 @@
 import type { ProductAdminOut } from '@tripat/api-client';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 
 import {
   useAdminBrands,
@@ -594,9 +595,13 @@ export function StorefrontProductEditor({
                 ) : (
                   <>
                     To adjust stock safely, open{' '}
-                    <a className="font-semibold text-primary underline" href="/admin/inventory">
+                    <Link
+                      className="font-semibold text-primary underline"
+                      to="/admin/inventory"
+                      onClick={onClose}
+                    >
                       Inventory
-                    </a>
+                    </Link>
                     .
                   </>
                 )}
