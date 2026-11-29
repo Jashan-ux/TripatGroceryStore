@@ -224,6 +224,14 @@ async def list_offers(
     return list(rows), total
 
 
+async def get_offer(session: AsyncSession, offer_id: uuid.UUID) -> Offer | None:
+    return cast(Offer | None, await session.get(Offer, offer_id))
+
+
+async def delete_offer(session: AsyncSession, offer: Offer) -> None:
+    await session.delete(offer)
+
+
 async def current_offer(session: AsyncSession, now: datetime) -> Offer | None:
     """The newest live offer: active and not past its expiry."""
     return cast(

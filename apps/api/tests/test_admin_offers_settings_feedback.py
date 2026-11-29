@@ -198,6 +198,39 @@ async def test_sending_an_offer_is_audit_logged(
     assert entry["actor_email"] == ADMIN_EMAIL
 
 
+async def test_the_owner_can_delete_an_offer_and_the_deletion_is_audited(
+    async_client: AsyncClient, admin: dict[str, Any]
+) -> None:
+    sent = await async_client.post(
+        "/api/v1/admin/offers",
+        json={"title": "Offer to remove", "audience": "all"},
+        headers=admin["headers"],
+    )
+    assert sent.status_code == 201, sent.text
+    offer_id = sent.json()["id"]
+
+    deleted = await async_client.delete(
+        f"/api/v1/admin/offers/{offer_id}", headers=admin["headers"]
+    )
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json() == {"outcome": "deleted"}
+
+    banner = await async_client.get("/api/v1/offers/current")
+    assert banner.status_code == 200
+    assert banner.json()["offer"] is None
+    history = await async_client.get("/api/v1/admin/offers", headers=admin["headers"])
+    assert all(item["id"] != offer_id for item in history.json()["items"])
+    audit_log = await async_client.get("/api/v1/admin/audit", headers=admin["headers"])
+    entry = next(row for row in audit_log.json()["items"] if row["action"] == "offer.deleted")
+    assert entry["entity_id"] == offer_id
+    assert entry["summary"] == "Offer to remove"
+
+    missing = await async_client.delete(
+        f"/api/v1/admin/offers/{offer_id}", headers=admin["headers"]
+    )
+    assert missing.status_code == 404
+
+
 async def test_offers_are_owner_only(async_client: AsyncClient, customer: dict[str, Any]) -> None:
     listed = await async_client.get("/api/v1/admin/offers", headers=customer["headers"])
     assert listed.status_code == 403
@@ -207,6 +240,10 @@ async def test_offers_are_owner_only(async_client: AsyncClient, customer: dict[s
         headers=customer["headers"],
     )
     assert sent.status_code == 403
+    deleted = await async_client.delete(
+        f"/api/v1/admin/offers/{uuid.uuid4()}", headers=customer["headers"]
+    )
+    assert deleted.status_code == 403
 
 
 # --------------------------------------------------------------------------- #

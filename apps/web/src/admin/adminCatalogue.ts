@@ -288,6 +288,17 @@ export function useSendOffer() {
   });
 }
 
+export function useDeleteOffer() {
+  const queryClient = useQueryClient();
+  return useMutation<{ outcome: string }, Error, string>({
+    mutationFn: (id) => api.delete<{ outcome: string }>(`/api/v1/admin/offers/${id}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'offers'] });
+      void queryClient.invalidateQueries({ queryKey: ['offers'] });
+    },
+  });
+}
+
 export function useCurrentOfferAdmin() {
   return useQuery<CurrentOfferOut>({
     queryKey: ['offers', 'current'],
