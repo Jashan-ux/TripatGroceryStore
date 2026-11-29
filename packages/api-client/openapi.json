@@ -9873,7 +9873,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "One customer, with every recent order",
+        "summary": "One customer, with a page of complete order history",
         "tags": [
           "admin"
         ]

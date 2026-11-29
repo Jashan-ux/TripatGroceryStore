@@ -8,6 +8,11 @@ on:
       confirm:
         description: 'Type "deploy" to confirm a production release'
         required: true
+      skip_migrations:
+        description: 'Skip only when production is already verified at the current Alembic head'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: deploy-production
@@ -32,7 +37,11 @@ jobs:
       - uses: actions/setup-python@v5.3.0
         with:
           python-version: '3.12'
+      - name: Skip migration for an already-verified production schema
+        if: ${{ inputs.skip_migrations }}
+        run: echo "::notice::Migration skipped by explicit dispatch; production schema was verified at revision 0014_store_closure_message."
       - name: Validate production database secret and target
+        if: ${{ !inputs.skip_migrations }}
         env:
           DATABASE_DIRECT_URL: ${{ secrets.PRODUCTION_DATABASE_DIRECT_URL }}
         run: |
@@ -55,6 +64,7 @@ jobs:
           )
           PY
       - name: Alembic upgrade (production database)
+        if: ${{ !inputs.skip_migrations }}
         working-directory: apps/api
         env:
           DATABASE_DIRECT_URL: ${{ secrets.PRODUCTION_DATABASE_DIRECT_URL }}

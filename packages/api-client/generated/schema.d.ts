@@ -362,7 +362,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One customer, with every recent order */
+        /** One customer, with a page of complete order history */
         get: operations["get_customer_api_v1_admin_customers__customer_id__get"];
         put?: never;
         post?: never;
